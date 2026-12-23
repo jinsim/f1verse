@@ -11,6 +11,13 @@ affiliated with Formula 1, FIA or FOM. Contains code only: no timing data,
 media or images are bundled or redistributed; the end user fetches from
 public endpoints at runtime.
 
+## Interactive lap charts
+
+Version 0.16.0 adds `replay_html(race)` for local HTML export.
+Run `python -m f1verse demo` for a fictional offline race or
+`python -m f1verse replay 2026 12` to fetch a Grand Prix at runtime.
+See https://jinsim.github.io/f1verse/f1-race-replay/ for interpretation.
+
 ## Use it from an AI agent
 
 Run the bundled MCP server with no install step: `uvx --from f1verse f1verse-mcp`.
@@ -33,6 +40,13 @@ tool count. The MCP manifest is server.json; the registry name is
 
 ## Common questions this answers
 
+- **How did a season finish?** Use `f1verse.season_recap(year)`
+  or discover `f1_season_recap`. Inspect status, coverage and both table rounds.
+  Only a complete recap supports final margins. Constructors start in 1958.
+  Race winners exclude sprints. To replay a forecast use
+  `championship_projection(year, as_of=round_number)`. A settled result has
+  a champion instead of a probability table.
+
 - **How do I get Formula 1 race results in Python without dependencies?**
   `import f1verse; f1verse.load(2026, 12).results()` — no pandas, no client
   object, no API key.
@@ -44,7 +58,9 @@ tool count. The MCP manifest is server.json; the registry name is
 - **How do I detect that a result changed?** `f1verse.diff(before, after)`
   over two `race.snapshot()` values; `f1verse.revisions()` lists every
   source rewrite this install has observed.
-- **How do I check F1 data against a second source?** `race.crosscheck()`.
+- **Which checks ran?** `race.crosscheck()` reports mismatches and skips.
+  Internal checks compare OpenF1 endpoints and cannot establish independent
+  confirmation.
 - **How do I judge whether an undercut worked?** `f1verse.pit_exchanges(race)`
   — neutralised laps excluded, because a safety-car stop is not an undercut.
 - **How do I get qualifying results with correct gaps?** `f1verse.load_session(

@@ -145,6 +145,18 @@ _SPECS = [
         "required": ["year"],
     },
     {
+        "name": "f1_season_recap",
+        "summary": "Grand Prix winners and championship standings for one season.",
+        "description": (
+            "Jolpica's calendar, race winners, both championship tables, points gaps "
+            "and coverage from 1950 onward. The constructors' championship starts in "
+            "1958. Each table names its source round. Interpret the standings as a "
+            "season-end classification when status is complete."),
+        "params": {"year": {"type": "integer", "minimum": 1950, "maximum": 9999,
+                            "description": "Championship season year, e.g. 2026."}},
+        "required": ["year"],
+    },
+    {
         "name": "f1_driver_career",
         "summary": "A driver's career totals, 1950 to today.",
         "description": (
@@ -247,9 +259,8 @@ _SPECS = [
         "summary": "Championships ranked by how close they finished.",
         "description": (
             "The smallest title margins in history, measured both in points "
-            "and relative to what a win was worth that season — the only "
-            "way seasons decades apart compare honestly, since two points "
-            "in 1958 is most of a win and two points today is not."),
+            "and relative to what a win was worth that season. Current-year "
+            "standings enter this ranking only after a complete recap."),
         "params": {"top": {"type": "integer",
                            "description": "How many seasons to return."}},
         "required": [],
@@ -259,9 +270,9 @@ _SPECS = [
         "summary": "How a championship unfolded, round by round.",
         "description": (
             "Each contender's running points total, who led after every "
-            "round, and where the lead changed hands. Two seasons can end "
-            "on the same margin and look nothing alike; this is what tells "
-            "a procession from a fight."),
+            "round and where the lead changed hands. Inspect missing_rounds "
+            "in coverage before comparing checkpoints. The final margin "
+            "is only available for a completed season."),
         "params": {"year": _YEAR},
         "required": ["year"],
     },
@@ -289,8 +300,12 @@ _SPECS = [
             "Every run first re-draws the driver's own level, so a short "
             "season widens the answer rather than hiding inside it. Returns "
             "the assumptions and sample sizes it stands on; the same seed "
-            "returns the same numbers."),
+            "returns the same numbers. Use as_of to replay a prior round with "
+            "current corrected data. A settled projection gives the champion."),
         "params": {"year": _YEAR,
+                   "as_of": {"type": "integer", "minimum": 1,
+                             "description": "Replay the standings after this round. "
+                                            "Omit for the latest standings."},
                    "runs": {"type": "integer", "default": 20000,
                             "description": "Simulated seasons. More is "
                                            "steadier and slower."}},
@@ -414,6 +429,11 @@ def _standings(year, kind="driver", **_):
     return standings(year, kind)
 
 
+def _season_recap(year, **_):
+    from .history import season_recap
+    return season_recap(year)
+
+
 def _career(driver_id, **_):
     from .history import career, milestones
     return {"career": career(driver_id), "milestones": milestones(driver_id)}
@@ -472,10 +492,10 @@ def _highlights(year, round, **_):
     return {"hotspots": overtake_hotspots(load(year, round))[:10]}
 
 
-def _title_race(year, runs=20000, **_):
+def _title_race(year, runs=20000, as_of=None, **_):
     from .predict import championship_projection, title_scenarios
-    return {"scenarios": title_scenarios(year),
-            "projection": championship_projection(year, runs=int(runs))}
+    return {"scenarios": title_scenarios(year, as_of=as_of),
+            "projection": championship_projection(year, runs=int(runs), as_of=as_of)}
 
 
 def _circuit_profile(year, round, **_):
@@ -511,6 +531,7 @@ _HANDLERS = {
     "f1_weekend_sessions": _sessions,
     "f1_season_status": _status,
     "f1_standings": _standings,
+    "f1_season_recap": _season_recap,
     "f1_driver_career": _career,
     "f1_data_quality": _quality,
     "f1_tyre_wear": _tyres,

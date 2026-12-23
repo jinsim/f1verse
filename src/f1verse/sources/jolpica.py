@@ -15,6 +15,23 @@ from .. import http
 BASE = "https://api.jolpi.ca/ergast/f1/"
 
 
+def _started(result: dict) -> bool:
+    return result.get("status") not in {
+        "Did not start", "Did not qualify", "Withdrew", "Did not prequalify",
+    }
+
+
+def _finished(result: dict) -> bool:
+    """Accept both modern Lapped and legacy +N Lap(s) classifications.
+
+    Jolpica can give a numeric order even to a retirement. For example,
+    positionText=R can accompany a Lapped status on an unclassified car.
+    """
+    status = (result.get("status") or "").casefold()
+    classified = str(result.get("positionText", result.get("position"))).isdigit()
+    return classified and (status in {"finished", "lapped"} or status.startswith("+"))
+
+
 def get(path: str, limit: int = 100, offset: int = 0,
         ttl: float | None = "auto") -> dict:
     """``get('drivers/alonso/results')`` → MRData dict.

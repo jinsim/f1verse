@@ -44,3 +44,7 @@ renders/
 
 # generated documentation site
 site/
+
+# Local race exports produced by the quick start
+/*.html
+/story.json

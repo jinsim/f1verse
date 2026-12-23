@@ -17,6 +17,7 @@ to 1950.
 """
 from . import http
 from ._version import __version__
+from ._replay import replay_html
 
 __license__ = "Apache-2.0"
 __copyright__ = "Copyright (C) 2026 jinsim"
@@ -30,7 +31,7 @@ from .circuit import (directory as circuit_directory, layout_diagnostics,
                       profile as circuit_profile)
 from .crosscheck import crosscheck
 from .fia import documents as fia_documents, power_unit_documents
-from .history import (career, circuit_history, milestones, season_shape,
+from .history import (career, circuit_history, milestones, season_recap, season_shape,
                       standings, title_margins)
 from .session import SCHEMA_VERSION, Practice, Qualifying, Session
 from .race import Race, load, load_session, sessions
@@ -72,7 +73,7 @@ __all__ = ["__version__", "__license__", "__source__",
            "Qualifying", "Practice", "format_gap", "jsonsafe", "enable_cache",
            "cache_info", "clear_cache", "revisions", "vintage",
            "quality_report", "snapshot", "diff", "SCHEMA_VERSION",
-           "season", "status", "due",
+           "season", "status", "due", "season_recap", "replay_html",
            "championship_prediction", "team_radio", "timing_stats",
            "crosscheck", "career", "milestones", "circuit_history", "standings",
            "circuit_profile", "circuit_survey", "circuit_directory",

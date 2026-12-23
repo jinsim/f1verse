@@ -6,25 +6,14 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/jinsim/f1verse/blob/main/pyproject.toml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**[Documentation](https://jinsim.github.io/f1verse/)** ·
-[MCP server](https://jinsim.github.io/f1verse/f1-mcp-server/) ·
-[Agent skill](.agents/skills/f1verse/SKILL.md) ·
-[llms.txt](https://jinsim.github.io/f1verse/llms.txt) ·
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
-[Security](SECURITY.md) · [License](LICENSE)
+**Formula 1 race analysis for Python and MCP.** Who led the most laps at the
+2026 Dutch GP? Antonelli led 32. Norris led 31 and won.
 
-**[Methods and evidence](METHODOLOGY.md)** explains which answers are observations,
-model scenarios or retrospective evaluations, and how to reproduce their checks.
-
-**The story layer for Formula 1 data.** Data libraries fetch and tidy —
-f1verse tells you *what happened*: lead changes, laps led, event timelines,
-stint strategy, race pace — and *what happens next*: title probabilities from
-a season simulation that ships with its own backtest.
-
-**Zero dependencies.** Standard library only. Full live-timing coverage from
-2023; lap-by-lap racing back to 1996, pit stops to 2011, and results,
-qualifying and standings to 1950 — each answer stating which era it came
-from and what that era does not hold.
+[**Try a replay without installing anything →**](https://jinsim.github.io/f1verse/?lap=16&driver=VALE#replay)
+· [Runnable examples](https://github.com/jinsim/f1verse/tree/main/examples)
+· [Python guides](https://jinsim.github.io/f1verse/#guides)
+· [MCP server](https://jinsim.github.io/f1verse/f1-mcp-server/)
+· [Agent skill](.agents/skills/f1verse/SKILL.md)
 
 ```bash
 pip install f1verse
@@ -33,20 +22,73 @@ pip install f1verse
 ```python
 import f1verse
 
-race = f1verse.load(2026, 12)        # year, round — no other library needed
-
-race.laps_led()      # {'ANT': 32, 'NOR': 31, 'HAM': 9}
-race.leader_runs()   # [{'abbr': 'NOR', 'from': 1, 'to': 4}, ...]
-race.results()[7]    # {'abbr': 'HUL', 'gap': '+1 LAP', ...}
-race.race_pace()     # median pace — pit/SC/VSC laps excluded by default
-race.story()         # one call, whole story, plain JSON
-
-race.championship_prediction()   # per-lap "if it ended now" title projection
-race.team_radio()                # timestamped clip URLs (nothing downloaded)
-
-f1verse.championship_projection(2026)   # who wins the title, 20,000 seasons
-f1verse.title_scenarios(2026)           # and who is mathematically out
+race = f1verse.load(2026, 12)
+story = race.story()
+print(story["results"][0]["abbr"])  # NOR
+print(story["laps_led"])            # {'ANT': 32, 'NOR': 31, 'HAM': 9}
+print(story["leader_runs"])         # each spell in P1, with first and last lap
+print(race.quality_report()["publishable"])
 ```
+
+Python 3.9+, **zero runtime dependencies**. The first call fetches public
+data and caches it locally. Native sessions start in 2023, archived laps in
+1996, pit stops in 2011 and historical results in 1950.
+
+### Replay a race in your browser
+
+Available in f1verse 0.16.0 and later. The offline demo
+uses a fictional six-car field. The real race fetches data on first use.
+
+```bash
+python -m pip install --upgrade f1verse
+python -m f1verse demo
+python -m f1verse replay 2026 12 -o dutch.html
+```
+
+Open either file locally. Follow a driver, jump to a change of lead or
+compare tyre stints. Each column ranks observed starts of the same numbered
+lap. Tied timestamps leave gaps. Read the classification for the finish.
+Use `f1verse.replay_html(race)` to get the same self-contained HTML from
+Python. Keep exports containing real timing data local.
+
+### How did the season finish?
+
+Use `season_recap` in f1verse 0.16.0 or later to compare the final tables
+with the winners of each Grand Prix.
+
+```python
+import f1verse
+
+recap = f1verse.season_recap(2026)
+if recap["status"] == "complete":
+    for key in ("drivers", "constructors"):
+        table = recap[key]
+        for row in table["standings"]:
+            if row["position"] == 1:
+                print(row["full_name"], table["margin_points"])
+else:
+    print(recap["status"], recap["coverage"])
+```
+
+In 2026 the gap to second was **101 points** in the
+[drivers’ standings](https://www.formula1.com/en/results/2026/drivers) and
+**191 points** in the [teams’ standings](https://www.formula1.com/en/results/2026/team).
+Use `recap["races"]` to find the winners behind those totals. The standings
+come from Jolpica, so championship points include sprint results and
+adjustments. The race list covers Grands Prix only.
+
+To compare any pair of drivers, run the
+[comparison example](https://github.com/jinsim/f1verse/tree/main/examples#compare-drivers)
+from a source checkout. It lists each driver's wins and the points gap.
+
+```bash
+python examples/compare_drivers.py 2026 ANT VER
+```
+
+A complete recap requires a winner for every scheduled round, matching
+championship tables and an elapsed finality window. For earlier years check
+coverage first. The constructors’ championship began in 1958. With MCP,
+look for `f1_season_recap` in `tools/list` and pass `{"year": 2026}`.
 
 ### Give it to an AI agent
 
@@ -134,9 +176,10 @@ race.quality_report()
 #  'publishable': True}
 ```
 
-`crosscheck` answers *do independent sources agree*. `quality_report` adds
-the three things that verdict is silent about: how complete the data is,
-how old the copy is, and whether the classification is still provisional.
+`race.crosscheck()` compares related OpenF1 endpoints and reports skipped
+checks separately. These checks share a provider. `quality_report()` adds
+coverage, source age and classification status. Check
+`independent_origins_compared` before claiming independent confirmation.
 
 The chequered flag is not the final classification — scrutineering
 disqualifications and penalties land hours later and **rewrite rows in
@@ -155,9 +198,9 @@ f1verse.revisions()               # every source rewrite observed, with the
 f1verse.vintage(rec)              # superseded body when it was small enough
 ```
 
-There is deliberately no `as_of=` time travel: f1verse can tell you what
-it sees now and when it saw a value change, not reconstruct a value
-nobody here ever fetched.
+A snapshot records what this installation observed. The `as_of` argument
+in championship analysis selects a round using today's corrected results.
+It cannot recover a previous version of a source nobody archived.
 
 ### How the race actually unfolded
 
@@ -203,6 +246,10 @@ did not, it says.
 
 ### Seasons against each other
 
+Use `season_shape(year)["coverage"]` to check for missing rounds. A gap in
+the standings leaves a null in the series. Lead changes need two consecutive
+observations, and an unfinished championship has no final margin.
+
 ```python
 f1verse.season_shape(2025)
 # {'rounds': 24, 'final_margin': 2.0,
@@ -216,7 +263,7 @@ f1verse.title_margins(top=5)
 ```
 
 Points systems changed repeatedly, so a raw margin cannot compare eras — one
-point in 1958 was most of a win. Every row also carries the gap measured in
+point in 1958 was one eighth of a win. Every row also carries the gap measured in
 wins, which is the comparison that survives the rule changes.
 
 ### Where the passing happened
@@ -357,14 +404,18 @@ rebuilt lap row carries its provenance.
 ### Running this on a schedule
 
 ```python
-f1verse.status(2026)
-# {'latest_race': {'round': 12, 'meeting': 'Dutch Grand Prix'},
-#  'next': {'round': 13, 'session': 'Practice 1'}, 'next_in_hours': 125.7}
+schedule = f1verse.status(2026)
+print(schedule["latest_race"])
+if schedule["next"] is not None:
+    print(schedule["next"], schedule["next_in_hours"])
 
-f1verse.due(2026, processed=[...session keys you already handled...])
-# sessions finished, settled (45 min past the flag) and not yet processed —
-# nothing published twice, nothing missed after downtime
+processed = []  # restore the session keys you have already handled
+for session in f1verse.due(2026, processed=processed):
+    print(session["session_key"])
 ```
+
+A finished season has no next session. Settled races remain due until you
+record their keys, including the final race after its 45-minute wait.
 
 Caching is policy-driven, not blanket: lap and telemetry data is immutable
 and cached forever, schedules expire every few hours — a calendar cached
@@ -411,27 +462,25 @@ arbitrary free prose is not verified. Generation is retried at most twice,
 and a deterministic summary is returned if verification still fails. The
 optional cache is exact-match only and stores verified text.
 
-### Who wins the championship — and who still can
+### Replay the title race after round 12
 
-Two different questions, and mixing them is how a projection ends up
-implying somebody is out when the arithmetic says otherwise.
+Use `as_of` to replay a past checkpoint. The points available determine
+who can still win. The simulated probability estimates how often each
+modelled driver wins under the stated assumptions.
 
 ```python
-f1verse.title_scenarios(2026)
-# arithmetic, not a forecast — maximum points left is a fixed number
-# {'rounds_left': 11, 'sprints_left': 1, 'max_points_available': 283,
-#  'drivers': [{'driver': 'RUS', 'gap_to_leader': 59.0,
-#               'still_possible': True, 'needs_avg_per_round': 5.4}, ...],
-#  'still_alive': 23}
+scenario = f1verse.title_scenarios(2026, as_of=12)
+print(scenario["max_points_available"])
 
-f1verse.championship_projection(2026)
-# the rest of the season, played out 20,000 times
-# {'drivers': [{'driver': 'ANT', 'title_probability': 0.954,
-#               'points_now': 242.0, 'projected_points_median': 446,
-#               'projected_points_p10': 390, 'projected_points_p90': 490,
-#               'races_in_sample': 11, 'measured_dnf_rate': 0.08}, ...],
-#  'assumptions': {'ignores': ['car development', 'weather', ...], ...}}
+model = f1verse.championship_projection(2026, as_of=12, seed=0)
+print(model.get("not_modelled", []), model.get("coverage"))
+for driver in model["drivers"]:
+    print(driver["driver"], driver["title_probability"], driver["races_in_sample"])
 ```
+
+Without `as_of`, the latest standings apply. A settled projection returns
+`champion` and `rounds_left=0`. When the calendar or standings cannot
+support a verdict, inspect `complete=False` and `reason`.
 
 A simulated finish is **resampled from the positions that driver has
 actually finished in**, not drawn from a curve around their average. The
@@ -447,15 +496,18 @@ races is a small sample, and treating it as settled truth is how a
 forecast becomes more confident than anyone should be.
 
 ```python
-report = f1verse.backtest_projection(checkpoints=[4, 8, 12])
+report = f1verse.backtest_projection(first=2026, last=2026, checkpoints=[9, 12, 15, 18])
 report["scores"]                  # multiclass Brier, log loss and calibration
 report["uniform_baseline"]        # same cases and field
 report["points_interval"]         # coverage, width and central 80% interval score
 report["excluded"]                # failed or incomplete cases remain visible
 ```
 
-These are replays using today's corrected data and calendar, not a record of
-predictions issued at the time. Multiple checkpoints in one season are dependent;
+A completed season can enter the backtest
+before the calendar year ends. A provisional or incomplete season stays in
+`excluded`. To replay a checkpoint over MCP, call `f1_title_race` with
+`{"year": 2026, "as_of": 12}`. Replays use today's corrected data and calendar.
+Multiple checkpoints in one season are dependent, so
 the effective sample is seasons, not the number of driver probabilities.
 
 ### Evidence-linked changes
@@ -572,6 +624,16 @@ project's own license.
    computed by convention *and* confirmed against a second source.
 5. **Code only.** No timing data, media, or images are bundled or
    redistributed; data is fetched by the end user.
+
+## Project resources
+
+[Methods and evidence](METHODOLOGY.md) explains how to reproduce the checks
+behind observations, forecasts and retrospective analysis.
+
+[Documentation](https://jinsim.github.io/f1verse/) ·
+[llms.txt](https://jinsim.github.io/f1verse/llms.txt) ·
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md)
 
 ## License
 

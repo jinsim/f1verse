@@ -1,0 +1,77 @@
+<div class="lead">
+  <div>
+    <h1>Replay a Formula 1 race in Python</h1>
+    <p>Choose a driver and scrub through the laps. See when the lead changed and which tyres each car used.</p>
+  </div>
+  <a class="start" href="#start">Get the code ↓</a>
+</div>
+<!-- replay -->
+<div class="under">
+  <span>Python 3.9+ · Zero dependencies · Apache 2.0</span>
+  <div class="demo-links">
+    <button type="button" id="share-demo" hidden>Copy this lap</button>
+    <a href="demo.html" download="f1verse-demo.html">Download offline demo</a>
+  </div>
+</div>
+<section class="hero" id="start">
+  <div class="intro">
+    <h2>Replay your first race</h2>
+    <p>Save the Dutch GP as one HTML file and open it in your browser.</p>
+    <pre><code>python -m pip install --upgrade f1verse
+python -m f1verse replay 2026 12</code></pre>
+    <a href="f1-race-replay/">Use the Python API →</a>
+    <a class="mcp" href="https://github.com/jinsim/f1verse/tree/main/examples">Browse runnable examples →</a>
+    <p>Try a fictional race offline</p>
+    <div class="install"><code>python -m f1verse demo</code></div>
+    <p class="requirements">Replay and season recap require f1verse 0.16.0 or later.</p>
+    <a class="mcp" href="f1-mcp-server/">Connect an AI agent with MCP</a>
+  </div>
+  <div class="demo">
+    <div class="switch" role="group" aria-label="Worked examples" hidden>
+      <button aria-pressed="true" aria-controls="season">2026 season</button>
+      <button aria-pressed="false" aria-controls="race">Dutch GP</button>
+    </div>
+    <article id="season">
+      <h2>How close were the titles?</h2>
+      <p>2026 final margins over second place</p>
+      <div class="bars">
+        <div>Antonelli <small>over Verstappen</small><strong>101 <small>pts</small></strong></div>
+        <div class="track" aria-hidden="true"><i style="width:50.5%"></i></div>
+        <div>Mercedes <small>over Ferrari</small><strong>191 <small>pts</small></strong></div>
+        <div class="track" aria-hidden="true"><i style="width:95.5%"></i></div>
+      </div>
+      <pre><code>import f1verse
+
+recap = f1verse.season_recap(2026)
+if recap["status"] == "complete":
+    drivers = recap["drivers"]
+    teams = recap["constructors"]
+    print(drivers["margin_points"])
+    print(teams["margin_points"])</code></pre>
+      <a href="f1-season-recap/">Check the results and compare drivers</a>
+    </article>
+    <article id="race">
+      <h2>Who led the most laps?</h2>
+      <p>2026 Dutch Grand Prix · 72 laps</p>
+      <div class="bars">
+        <div>Antonelli <small>runner-up</small><strong>32</strong></div>
+        <div class="track" aria-hidden="true"><i style="width:100%"></i></div>
+        <div>Norris <small>race winner</small><strong>31</strong></div>
+        <div class="track" aria-hidden="true"><i style="width:96.875%"></i></div>
+        <div>Hamilton<strong>9</strong></div>
+        <div class="track" aria-hidden="true"><i style="width:28.125%"></i></div>
+      </div>
+      <pre><code>import f1verse
+
+story = f1verse.load(2026, 12).story()
+print(story["laps_led"])</code></pre>
+      <a href="f1-race-json-one-call/">Explore the full race in JSON</a>
+    </article>
+  </div>
+</section>
+<section id="guides">
+  <div class="heading">
+    <h2>Guides</h2>
+    <label hidden><input type="search" placeholder="Search guides" aria-label="Search guides"></label>
+    <span class="sr" role="status"></span>
+  </div>

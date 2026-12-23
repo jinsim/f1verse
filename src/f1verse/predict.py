@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from collections import Counter
 
+from . import http
 from ._json import jsonsafe
 from ._evidence import evidence
 from .history import circuit_history
@@ -272,7 +273,7 @@ def _standings_at(year: int, upto_round: int | None) -> tuple:
     from .sources import jolpica
     if upto_round is None:
         t = standings(year)
-        return t["standings"], t["round"]
+        return (t["standings"], t["round"]) if t else ([], None)
     lists = jolpica.get(f"{year}/{upto_round}/driverStandings")[
         "StandingsTable"]["StandingsLists"]
     if not lists:
@@ -305,14 +306,13 @@ def _season_form(year: int, upto_round: int) -> dict:
             continue
         for r in races[0].get("Results", []):
             code = r["Driver"].get("code") or r["Driver"]["driverId"]
-            status = r.get("status", "")
-            if status in ("Did not start", "Did not qualify", "Withdrew", "Did not prequalify"):
+            if not jolpica._started(r):
                 continue
             started[code] = started.get(code, 0) + 1
             if r["position"].isdigit():
                 pos = int(r["position"])
                 counts.setdefault(code, {})[pos] = counts.setdefault(code, {}).get(pos, 0) + 1
-            if status == "Finished" or status.startswith("+"):
+            if jolpica._finished(r):
                 if r["position"].isdigit():
                     finishes.setdefault(code, []).append(int(r["position"]))
             else:
@@ -327,16 +327,44 @@ def _season_form(year: int, upto_round: int) -> dict:
     return result
 
 
+class _CalendarUnavailable(ValueError):
+    pass
+
+
 def remaining_rounds(year: int, after_round: int) -> list:
-    """Rounds still to run, each flagged for whether it carries a sprint."""
-    from .sources import jolpica
-    out = []
-    for r in jolpica.get(f"{year}")["RaceTable"]["Races"]:
-        rnd = int(r["round"])
-        if rnd > after_round:
-            out.append({"round": rnd, "name": r.get("raceName"),
-                        "sprint": "Sprint" in r})
-    return out
+    """Rounds still to run, each flagged for whether it carries a sprint.
+
+    An empty list means the calendar ends at the supplied round. Raise
+    if the calendar is missing or ends before the standings round.
+    """
+    try:
+        calendar = jolpica.get(str(year), ttl=http.TTL_SCHEDULE)
+        races = calendar["RaceTable"]["Races"]
+        total = int(calendar.get("total", len(races)))
+        rounds = [{"round": int(r["round"]), "name": r.get("raceName"),
+                   "sprint": "Sprint" in r} for r in races]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise _CalendarUnavailable(f"invalid season calendar for {year}") from exc
+    rounds.sort(key=lambda race: race["round"])
+    if (not rounds or total != len(rounds) or total < after_round
+            or any(r["round"] != i for i, r in enumerate(rounds, 1))):
+        raise _CalendarUnavailable(f"season calendar unavailable or incomplete for {year}")
+    return [r for r in rounds if r["round"] > after_round]
+
+
+def _championship_state(year: int, as_of: int | None) -> tuple:
+    if as_of is not None and (type(as_of) is not int or as_of < 1):
+        raise ValueError("as_of must be a positive integer round")
+    rows, done = _standings_at(year, as_of)
+    if not rows:
+        return rows, done, [], f"driver standings unavailable for {year}"
+    if as_of is not None and done != as_of:
+        return [], as_of, [], f"driver standings do not match requested round {as_of}"
+    try:
+        left = remaining_rounds(year, done)
+    except _CalendarUnavailable as exc:
+        return rows, done, [], str(exc)
+    return rows, done, left, None
 
 
 def title_scenarios(year: int, as_of: int | None = None) -> dict:
@@ -348,34 +376,42 @@ def title_scenarios(year: int, as_of: int | None = None) -> dict:
     separates the two claims a projection makes — *impossible* is a fact,
     *unlikely* is a model — and never lets one be mistaken for the other.
     """
-    rows, done = _standings_at(year, as_of)
-    left = remaining_rounds(year, done)
     if year < 2010:
         raise ValueError("title scenarios support points rules from 2010 onward")
+    rows, done, left, reason = _championship_state(year, as_of)
+    if reason:
+        return jsonsafe({
+            "after_round": done, "rounds_left": None, "sprints_left": None,
+            "max_points_available": None, "leader": rows[0]["name"] if rows else None,
+            "drivers": [], "still_alive": None, "complete": False, "reason": reason,
+        })
+
     sprint_max = 3 if year == 2021 else 8
     fastest_bonus = 1 if 2019 <= year <= 2024 else 0
     max_left = sum((50 if year == 2014 and r["round"] == 19 else 25) +
                    fastest_bonus + (sprint_max if r["sprint"] else 0) for r in left)
-    leader = rows[0]["points"] if rows else 0.0
+    leader = rows[0]["points"]
     alive = []
-    for r in rows:
+    for i, r in enumerate(rows):
         gap = leader - r["points"]
+        possible = gap <= max_left if left else i == 0
         alive.append({"driver": r["name"], "points": r["points"],
                       "gap_to_leader": round(gap, 1),
-                      "still_possible": gap <= max_left,
+                      "still_possible": possible,
                       "needs_avg_per_round": (round(gap / len(left), 1)
-                                              if left and gap <= max_left
+                                              if left and possible
                                               else None)})
     return jsonsafe({
         "after_round": done,
         "rounds_left": len(left),
         "sprints_left": sum(1 for r in left if r["sprint"]),
         "max_points_available": max_left,
-        "leader": rows[0]["name"] if rows else None,
+        "leader": rows[0]["name"],
         "drivers": alive,
         "still_alive": sum(1 for a in alive if a["still_possible"]),
         "assumptions": {"full_distance_points": True, "fastest_lap_max": fastest_bonus,
-                        "tied_maximum": "conservatively retained; countback may still decide"},
+                        "tied_maximum": ("conservatively retained; countback may still decide"
+                                         if left else "resolved by the published standings")},
     })
 
 
@@ -412,19 +448,20 @@ def championship_projection(year: int, runs: int = 20000, seed: int = 0,
     if year < 2010:
         raise ValueError("championship projection supports points rules from 2010 onward")
 
-    rows, done = _standings_at(year, as_of)
-    left = remaining_rounds(year, done)
+    rows, done, left, reason = _championship_state(year, as_of)
+    if reason:
+        return jsonsafe({"settled": False, "champion": None, "after_round": done,
+                         "rounds_left": None, "drivers": [], "complete": False,
+                         "reason": reason})
+    if not left:
+        return jsonsafe({"settled": True, "champion": rows[0]["name"],
+                         "after_round": done, "rounds_left": 0})
 
     # Only drivers with enough races to resample from are projected; the
     # rest keep their points but are reported as unmodelled rather than
     # silently given a zero.
     start_pts = {r["name"]: r["points"] for r in rows}
     start_wins = {r["name"]: r["wins"] for r in rows}
-
-    if not left:
-        champ = rows[0]["name"] if rows else None
-        return jsonsafe({"settled": True, "champion": champ,
-                         "after_round": done, "rounds_left": 0})
 
     form = _season_form(year, done)
     modelled = {r["name"]: form[r["name"]] for r in rows
@@ -545,7 +582,7 @@ def backtest_projection(first: int = 2019, last: int = 2025,
                         seed: int = 1, *, checkpoints=None) -> dict:
     """Replay the projection on finished seasons and score it.
 
-    A probability nobody has checked is decoration. This runs the same
+    A current-year season must have a complete recap. This runs the same
     model at a point in each past season where the answer was not yet
     known, and compares what it claimed against what happened.
 
@@ -554,18 +591,22 @@ def backtest_projection(first: int = 2019, last: int = 2025,
     wrong has. ``by_confidence`` splits the record accordingly, which is
     the only way a hit rate off a handful of seasons means anything.
     """
-    from .history import standings
+    from .history import _final_driver_table
     from .evaluation import forecast_scores
     from datetime import datetime, timezone
-    if first > last or last >= datetime.now(timezone.utc).year:
-        raise ValueError("backtest needs finished calendar years, first <= last")
+    if first > last or last > datetime.now(timezone.utc).year:
+        raise ValueError("backtest needs first <= last and no future years")
     cuts = sorted(set(checkpoints if checkpoints is not None else [as_of]))
     if not cuts or any(isinstance(c, bool) or not isinstance(c, int) or c < 1 for c in cuts):
         raise ValueError("checkpoints must contain positive integer rounds")
     cases, excluded, baseline_cases, forecast_cases, interval_cases = [], [], [], [], []
     for year in range(first, last + 1):
         try:
-            final = standings(year)["standings"]
+            table = _final_driver_table(year)
+            if not table or not table.get("standings"):
+                excluded.append({"year": year, "reason": "final standings unavailable"})
+                continue
+            final = table["standings"]
             actual = final[0]["name"]
         except (OSError, RuntimeError, KeyError, IndexError, ValueError) as exc:
             excluded.append({"year": year, "reason": type(exc).__name__})
@@ -578,7 +619,10 @@ def backtest_projection(first: int = 2019, last: int = 2025,
                 continue
             if p.get("settled") or not p.get("drivers") or not p.get("complete", True):
                 excluded.append({"year": year, "as_of": cutoff,
-                                 "reason": "settled or incomplete projection",
+                                 "reason": p.get("reason") or (
+                                     "settled projection" if p.get("settled")
+                                     else "incomplete projection"),
+                                 "not_modelled": p.get("not_modelled", []),
                                  "coverage": p.get("coverage")})
                 continue
             probabilities = {r["driver"]: r["title_probability"] for r in p["drivers"]}

@@ -2,3 +2,7 @@ include METHODOLOGY.md
 include OPERATIONS.md
 include CHANGELOG.md
 recursive-include .agents/skills/f1verse *.md
+include llms.txt server.json
+include scripts/build_docs.py
+recursive-include scripts/docs *.html *.css *.js
+recursive-include examples *.py *.md

@@ -27,7 +27,8 @@ LOCAL_PATH_MARKERS = (
 LOCALISED_SCRIPT = re.compile(
     "[" + "\uac00-\ud7af\u1100-\u11ff\u3130-\u318f"
     "\u3040-\u30ff\u4e00-\u9fff" + "]")
-TEXT_SUFFIXES = {".py", ".md", ".toml", ".json", ".yml", ".yaml", ".txt", ".cfg"}
+TEXT_SUFFIXES = {".py", ".md", ".toml", ".json", ".yml", ".yaml", ".txt", ".cfg",
+                 ".js", ".html", ".css"}
 
 
 def _public_files():

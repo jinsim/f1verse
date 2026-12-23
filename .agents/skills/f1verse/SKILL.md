@@ -28,11 +28,27 @@ and season status. Confirm the session: practice, qualifying, sprint and race
 have different classifications. Discover driver and circuit identifiers instead
 of guessing them.
 
+For a season review, look for `season_recap(year)` or `f1_season_recap`.
+Read status, coverage and the round of each table before naming champions.
+Use complete recaps for final margins. Keep Grand Prix wins separate from
+championship points, which can include sprints and adjustments. Preserve
+the published order on ties. Constructors' standings begin in 1958.
+For a mid-season replay, pass an explicit `as_of` round to the Python
+projection or to `f1_title_race` when its schema accepts that argument.
+A settled projection has no driver probabilities. For a season trajectory,
+check `season_shape` coverage before describing changes in the lead.
+
 For a whole race, start with the story and data quality. Use narrower calls for
 unanswered questions rather than fetching the whole weekend repeatedly. For
 1996-2022 lap-by-lap analysis use the archive interface and its `coverage` block:
 lap times start in 1996 and pit stops in 2011. Historical results reach 1950;
 that does not imply telemetry, stints or lap-by-lap coverage for those seasons.
+
+For a local interactive lap chart, check for `f1verse.replay_html(race)`
+in the installed Python version. Save the returned HTML to a new file and
+keep real race exports local. The chart ranks observed starts of the same
+numbered lap. Use the classification for finishing order and check on-track
+passes separately. The offline CLI demo is fictional.
 
 ## Build an evidence-backed answer
 

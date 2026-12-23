@@ -22,6 +22,29 @@ Content revisions have separate hashes. Replayed duplicates collapse; conflictin
 versions are reported. A changed lap changes event identity; cross-lap correction
 matching is not inferred. Source references and availability remain inspectable.
 
+## Season classifications and replays
+
+`season_recap` matches Jolpica Grand Prix winners to the calendar by round,
+date and circuit. Both championship tables must cover the last classified
+round, except that constructors are inapplicable before 1958. The finality
+window begins at the end of the scheduled UTC race date, because the calendar
+does not give the actual finish time. A complete recap requires 72 elapsed
+hours and fresh, complete feeds. A later steward decision can still alter it.
+A zero margin preserves the published countback order.
+
+`season_shape` follows driver IDs across rounds. It leaves missing points
+null and reports unavailable rounds in `coverage.missing_rounds`. Lead changes
+require consecutive standings. A final margin can be known even if a previous
+checkpoint is missing.
+
+Career and championship samples count classified `Lapped` and legacy
+`+N Laps` results as finishes. A retirement marker in `positionText`
+overrides a numeric result order. Non-starters do not enter the start count.
+A championship replay at a given round uses corrected data. The backtest
+excludes checkpoints with unmodelled competitors and lists them in
+`excluded[].not_modelled`. Current-year backtests and title-margin rankings
+require a complete recap.
+
 ## Event importance and pace shifts
 
 `race.events()` joins observed timeline and pit-cycle changes. A measured gap

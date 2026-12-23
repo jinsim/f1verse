@@ -92,3 +92,43 @@ def test_site_advertises_the_working_uvx_invocation(site):
         for hit in re.findall(r"uvx[^<\n]{0,60}", text):
             if "f1verse-mcp" in hit:
                 assert "--from" in hit and "f1verse" in hit, f"{path}: {hit}"
+
+
+def test_guides_and_assets_resolve_under_a_project_subpath(site):
+    groups = [slug for slugs in build_docs.GUIDE_GROUPS.values() for slug in slugs]
+    assert sorted(groups) == sorted(build_docs.BY_SLUG)
+    for path in site.rglob("index.html"):
+        page = path.read_text()
+        for link in re.findall(r'(?:href|src)="([^"]+)"', page):
+            if link.startswith("https://"):
+                continue
+            target = (path.parent / link.split("#")[0]).resolve()
+            assert target.is_relative_to(site), link
+            assert (target / "index.html" if target.is_dir() else target).is_file(), link
+    assert "https://www.apache.org/licenses/LICENSE-2.0" in (site / "index.html").read_text()
+
+
+def test_season_guide_handles_unfinished_tables(site, monkeypatch, capsys):
+    page = build_docs.BY_SLUG["f1-season-recap"]
+    assert page.url in (site / "sitemap.xml").read_text()
+    assert "f1_season_recap" in (site / "llms-full.txt").read_text()
+    monkeypatch.setattr(f1verse, "season_recap", lambda year: {
+        "status": "incomplete", "coverage": {"missing_result_rounds": [2]}})
+    exec(page.code, {})
+    assert "missing_result_rounds" in capsys.readouterr().out
+
+
+def test_replay_uses_the_same_offline_demo(site, monkeypatch, tmp_path):
+    from f1verse.__main__ import main
+    monkeypatch.chdir(tmp_path)
+    main(["demo"])
+    demo = (site / "demo.html").read_text()
+    assert demo == (tmp_path / "demo.html").read_text()
+    index = (site / "index.html").read_text()
+    for markup in (demo, index):
+        assert 'id="replay"' in markup
+        assert "Fictional demo" in markup
+    assert (site / "replay.js").read_text() in demo
+    assert (site / "replay.css").read_text() in demo
+    page = build_docs.BY_SLUG["f1-race-replay"]
+    assert page.url in (site / "sitemap.xml").read_text()

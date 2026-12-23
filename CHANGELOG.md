@@ -3,6 +3,26 @@
 Versions follow [semantic versioning](https://semver.org). Published
 releases are immutable; a fix ships as a new patch version.
 
+## 0.16.0 (2026-12-23)
+
+- Add `replay_html`, an interactive lap chart for modern races and sprints.
+  Use `python -m f1verse demo` offline or `python -m f1verse replay YEAR ROUND`.
+- Add `season_recap` and `f1_season_recap` for a season's Grand Prix winners,
+  both championship tables and points gaps. Coverage distinguishes upcoming
+  races, missing results, stale sources and standings that lag the calendar.
+  Historical shared wins and unranked standings entries retain their source
+  meaning, and the constructors' championship starts in 1958.
+- Count classified lapped cars as finishers in career statistics and forecast
+  samples. Exclude non-starters from starts and refresh career results hourly.
+- Expire calendars used for title scenarios and projections, report gaps in
+  source coverage and resolve final points ties in classification order.
+- Keep the published order on ties in `season_shape`, preserve missing
+  checkpoints and withhold final margins until the season is complete.
+- Accept a completed current year in backtests and title-margin rankings.
+  Expose the same optional replay round (`as_of`) in the MCP title tool.
+- Add searchable guides, worked Python examples and a season recap guide.
+  Fix the structured license metadata and describe same-provider checks.
+
 ## 0.15.0
 
 ### Agent workflows

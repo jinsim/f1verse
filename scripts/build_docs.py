@@ -30,7 +30,7 @@ TAGLINE = ("The story layer for Formula 1 data — zero-dependency Python "
            "library and MCP server.")
 
 sys.path.insert(0, str(ROOT / "src"))
-from f1verse import _tools                                     # noqa: E402
+from f1verse import _tools, _replay                                     # noqa: E402
 from f1verse._version import __version__                       # noqa: E402
 
 
@@ -80,15 +80,15 @@ PAGES = [
         "f1-race-json-one-call",
         "A whole F1 race as JSON in one call",
         "How do I get an entire F1 race as JSON in one call?",
-        "Call <code>race.story()</code>. One request returns results, lead "
+        "Call <code>race.story()</code>. One call returns results, lead "
         "changes, laps led, the event timeline, tyre stints, race pace and "
         "safety-car interruptions as a single JSON-safe dictionary.",
-        '>>> race = f1verse.load(2026, 12)\n'
-        '>>> story = race.story()\n'
-        '>>> sorted(story)\n'
-        "['event', 'interruptions', 'laps_led', 'leader_runs', 'race_pace',\n"
-        " 'results', 'schema_version', 'sources', 'state', 'stints', 'timeline']\n"
-        '>>> json.dumps(story)          # never raises',
+        'import json\n'
+        'import f1verse\n\n'
+        'race = f1verse.load(2026, 12)\n'
+        'story = race.story()\n'
+        'print(story["laps_led"])\n'
+        'print(json.dumps(story, indent=2))',
         notes=[
             "Every public return value in f1verse is JSON-safe by construction, "
             "so nothing has to be coaxed out of a dataframe or a custom class "
@@ -154,21 +154,22 @@ PAGES = [
     ),
     Page(
         "f1-crosscheck-sources",
-        "Cross-check F1 data against a second source",
-        "How do I check Formula 1 data against an independent source?",
-        "Call <code>race.crosscheck()</code>. It recomputes what it can from a "
-        "second, independent feed and reports agreement, disagreement, or "
-        "<code>skipped</code> when that feed does not exist for the session.",
-        '>>> race.crosscheck()\n'
-        "{'lapped_gaps': {'verdict': 'agree', 'checked': 4}, ...}",
+        "Check F1 data for inconsistencies",
+        "Which Formula 1 data checks actually ran?",
+        "Call <code>race.crosscheck()</code> to see mismatches and skipped "
+        "checks across OpenF1 endpoints. The checks currently compare data "
+        "from one provider. Independent confirmation requires another source.",
+        'import f1verse\n\n'
+        'race = f1verse.load(2026, 12)\n'
+        'report = race.crosscheck()\n'
+        'print(report["mismatches"], report["skipped"])\n'
+        'print(report["independent_origins_compared"])',
         notes=[
-            "Sprints publish no overtakes feed, so a check that depends on it "
-            "returns <code>skipped</code>. Treating an unavailable check as a "
-            "passing check is how bad data reaches an audience.",
-            "Use it with <code>quality_report()</code>: crosscheck answers "
-            "<em>do independent sources agree</em>; the quality report adds how "
-            "complete the data is, how old the copy is, and whether the "
-            "classification is still provisional.",
+            "Sprints have no overtakes feed. A check that depends on that feed "
+            "is marked <code>skipped</code>. A clean mismatch list alone "
+            "cannot tell you which checks ran.",
+            "Use <code>race.quality_report()</code> to inspect coverage, source "
+            "age and the status of the classification before publishing.",
         ],
         related=["f1-results-final", "f1-detect-result-changes"],
     ),
@@ -223,11 +224,14 @@ PAGES = [
         "Call <code>f1verse.due(year, processed=[...])</code>. It returns "
         "sessions that have finished, settled past the flag, and are not in the "
         "list of session keys you have already handled.",
-        '>>> f1verse.status(2026)\n'
-        "{'latest_race': {'round': 12, 'meeting': 'Dutch Grand Prix'},\n"
-        " 'next': {'round': 13, 'session': 'Practice 1'}, 'next_in_hours': 125.7}\n"
-        '>>> f1verse.due(2026, processed=state["done"])\n'
-        "[]                       # nothing new to publish yet",
+        'import f1verse\n\n'
+        'season = f1verse.status(2026)\n'
+        'print(season["latest_race"])\n'
+        'if season["next"] is not None:\n'
+        '    print(season["next"], season["next_in_hours"])\n'
+        'processed = []  # restore saved session keys here\n'
+        'for race in f1verse.due(2026, processed=processed):\n'
+        '    print(race["session_key"])',
         notes=[
             "The settle window is the point: a session that ended two minutes "
             "ago is not ready to publish. Keeping the processed list on your "
@@ -269,14 +273,20 @@ PAGES = [
         "remaining rounds out thousands of times, resampling each driver from "
         "the positions they have actually finished in, and returns a title "
         "probability with the evidence it stands on.",
-        '>>> f1verse.title_scenarios(2026)["max_points_available"]\n'
-        '283                        # arithmetic: who is mathematically out\n'
-        '>>> f1verse.championship_projection(2026)["drivers"][0]\n'
-        "{'driver': 'ANT', 'title_probability': 0.954, 'points_now': 242.0,\n"
-        " 'projected_points_median': 446, 'projected_points_p10': 390,\n"
-        " 'projected_points_p90': 490, 'races_in_sample': 11,\n"
-        " 'measured_dnf_rate': 0.08}",
+        'import f1verse\n\n'
+        'window = f1verse.title_scenarios(2026, as_of=12)\n'
+        'print(window["max_points_available"])\n'
+        'model = f1verse.championship_projection(2026, as_of=12, seed=0)\n'
+        'print(model.get("not_modelled", []))\n'
+        'print(model.get("drivers", []))',
         notes=[
+            "This example replays round 12 using today’s corrected data. "
+            "Drivers without enough finishes appear under <code>not_modelled</code>. "
+            "Probabilities apply to the modelled field only. "
+            "Omit <code>as_of</code> for the latest standings. When the "
+            "season is over a settled projection returns a champion and "
+            "has no driver probabilities. For both championships, see "
+            '<a href="../f1-season-recap/">the season recap</a>.',
             "Two questions, kept apart on purpose. "
             "<code>title_scenarios</code> answers <em>can this still "
             "happen</em> — maximum points remaining is a fixed number, so that "
@@ -431,9 +441,10 @@ PAGES.append(Page(
     "Call <code>race.events()</code> for stable IDs and source references, "
     "or <code>race.turning_points()</code> for ranked retrospective candidates. "
     "Observed changes and causal effects remain distinct.",
-    'race.events()\nrace.turning_points(limit=5)\n'
-    'f1verse.pace_changes(race)\n'
-    'f1verse.backtest_projection(checkpoints=[4, 8, 12])',
+    'import f1verse\n\n'
+    'race = f1verse.load(2026, 12)\n'
+    'print(race.events())\nprint(race.turning_points(limit=5))\n'
+    'print(f1verse.pace_changes(race))',
     notes=["Pace shifts use future clean laps and never cross excluded-lap "
            "boundaries. They do not identify a cause. Ranking weights are "
            "editorial heuristics, not probabilities.",
@@ -444,50 +455,71 @@ PAGES.append(Page(
     related=["f1-results-final", "grounded-f1-summaries", "f1-championship-probability"],
 ))
 
+PAGES.append(Page(
+    "f1-season-recap", "F1 season results in Python",
+    "How did the F1 season finish?",
+    "Use <code>f1verse.season_recap(year)</code> for Grand Prix winners, "
+    "driver and constructor standings, and the points between first and second. "
+    "Read <code>status</code> and <code>coverage</code> before calling a table final.",
+    'import f1verse\n\n'
+    'recap = f1verse.season_recap(2026)\n'
+    'if recap["status"] == "complete":\n'
+    '    for key in ("drivers", "constructors"):\n'
+    '        table = recap[key]\n'
+    '        print(key, table["round"], table["margin_points"])\n'
+    'else:\n'
+    '    print(recap["status"], recap["coverage"])',
+    notes=[
+        'Use f1verse 0.16.0 or later. Run <code>python -m pip install --upgrade f1verse</code>. '
+        'MCP clients can discover <code>f1_season_recap</code> with '
+        '<code>tools/list</code> and pass <code>{"year": 2026}</code>.',
+        'The calendar, winners and both tables come from Jolpica. A missing '
+        'winner or an out-of-date table can leave the recap incomplete. '
+        'A zero margin means a tie on points. Keep the published order.',
+        'To compare any two drivers, run '
+        '<code>python examples/compare_drivers.py 2026 ANT VER</code> from a '
+        '<a href="https://github.com/jinsim/f1verse/tree/main/examples">source checkout</a>. '
+        'The report shows how many Grands Prix each won, which rounds they won, '
+        'and the gap in championship points.',
+        'For 2026, compare the margins with the '
+        '<a href="https://www.formula1.com/en/results/2026/drivers">driver</a> '
+        'and <a href="https://www.formula1.com/en/results/2026/team">team</a> '
+        'classifications. Use <code>season_shape(2026)</code> to trace changes '
+        'in the drivers’ lead round by round.',
+    ],
+    related=["f1-championship-probability", "f1-schedule-pipeline", "f1-mcp-server"],
+))
+
+PAGES.append(Page(
+    "f1-race-replay", "Interactive F1 lap chart in Python",
+    "How do I replay a Formula 1 race lap by lap?",
+    "Use <code>replay_html(race)</code> to save an interactive chart of lap "
+    "starts, tyre stints and race events in one local HTML file. It works "
+    "offline once the race has loaded. Requires f1verse 0.16.0 or later.",
+    'from pathlib import Path\n'
+    'import f1verse\n\n'
+    'race = f1verse.load(2026, 12)\n'
+    'with Path("dutch.html").open("x", encoding="utf-8") as out:\n'
+    '    out.write(f1verse.replay_html(race))',
+    notes=[
+        'Install with <code>python -m pip install --upgrade f1verse</code>. Try the '
+        '<a href="../#replay">fictional replay</a> or run '
+        '<code>python -m f1verse demo</code> without fetching a race.',
+        'For a Grand Prix from 2023 onwards, you can also run '
+        '<code>python -m f1verse replay 2026 12 -o dutch.html</code>. '
+        'Choose a new filename and open it in a browser with JavaScript enabled. '
+        'Keep files containing timing data local.',
+        'Select a driver, then use the lap slider or the arrow keys to follow '
+        'their position. The chart ranks observed starts of each numbered lap. '
+        'Ties leave gaps. Open the classification below the chart to see who finished first.',
+    ],
+    related=["f1-race-json-one-call", "f1-results-final", "f1-season-recap"],
+))
+
 ALL = [MCP_PAGE] + PAGES
 BY_SLUG = {p.slug: p for p in ALL}
 
-CSS = """
-:root{--bg:#fbfbfa;--fg:#16181d;--dim:#5b6270;--line:#e4e4e6;--accent:#c8102e;
---code-bg:#f4f4f2}
-@media (prefers-color-scheme:dark){
-:root{--bg:#0f1115;--fg:#e7e9ee;--dim:#98a0b0;--line:#262a33;--accent:#ff4d63;
---code-bg:#161a21}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);
-font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Inter,system-ui,sans-serif;
--webkit-font-smoothing:antialiased}
-.wrap{max-width:46rem;margin:0 auto;padding:2.5rem 1.25rem 5rem}
-a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
-a:hover{text-decoration-color:var(--accent)}
-header.top{display:flex;gap:1.25rem;align-items:baseline;flex-wrap:wrap;
-padding-bottom:1.5rem;margin-bottom:2.5rem;border-bottom:1px solid var(--line)}
-header.top .name{font-weight:650;letter-spacing:-.01em}
-header.top nav{margin-left:auto;display:flex;gap:1rem;font-size:.875rem;
-color:var(--dim)}
-h1{font-size:1.9rem;line-height:1.25;letter-spacing:-.02em;margin:0 0 1rem}
-h2{font-size:1.15rem;letter-spacing:-.01em;margin:2.75rem 0 .75rem}
-.answer{font-size:1.125rem;line-height:1.6;margin:0 0 1.75rem}
-p{margin:0 0 1rem}
-em{color:var(--fg)}
-code{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
-font-size:.9em;background:var(--code-bg);padding:.1em .35em;border-radius:3px}
-pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
-padding:1rem 1.1rem;overflow-x:auto;margin:0 0 1.75rem}
-pre code{background:none;padding:0;font-size:.85rem;line-height:1.6}
-.tag{display:inline-block;font-size:.7rem;letter-spacing:.08em;
-text-transform:uppercase;color:var(--dim);border:1px solid var(--line);
-border-radius:99px;padding:.15rem .6rem;margin-bottom:1.25rem}
-ul.q{list-style:none;padding:0;margin:0}
-ul.q li{border-bottom:1px solid var(--line)}
-ul.q li:first-child{border-top:1px solid var(--line)}
-ul.q a{display:block;padding:.9rem 0;text-decoration:none}
-ul.q a:hover{color:var(--accent)}
-ul.q .a{display:block;color:var(--dim);font-size:.875rem;margin-top:.15rem}
-footer{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--line);
-color:var(--dim);font-size:.8125rem}
-.note{color:var(--dim);font-size:.9375rem}
-"""
+ASSETS = ROOT / "scripts" / "docs"
 
 
 def strip_tags(text: str) -> str:
@@ -498,6 +530,8 @@ def head(page: Page, description: str, jsonld: list) -> str:
     blocks = "\n".join(
         f'<script type="application/ld+json">{json.dumps(b)}</script>'
         for b in jsonld)
+    viewer = ("" if page.slug else
+              '<link rel="stylesheet" href="replay.css"><script defer src="replay.js"></script>')
     return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -510,31 +544,40 @@ def head(page: Page, description: str, jsonld: list) -> str:
 <meta property="og:url" content="{page.url}">
 <meta property="og:type" content="article">
 <meta name="twitter:card" content="summary">
-<style>{CSS}</style>
+<link rel="stylesheet" href="{'../' if page.slug else ''}docs.css">
+<script defer src="{'../' if page.slug else ''}docs.js"></script>
+{viewer}
 {blocks}
-</head><body><div class="wrap">
-<header class="top">
-  <span class="name"><a href="{SITE}/">f1verse</a></span>
-  <nav>
-    <a href="{SITE}/{MCP_PAGE.slug}/">MCP server</a>
-    <a href="{REPO}/blob/main/.agents/skills/f1verse/SKILL.md">Agent skill</a>
-    <a href="{REPO}">GitHub</a>
+</head><body class="{'guide' if page.slug else 'home'}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap">
+  <a class="name" href="{'../' if page.slug else './'}">f1verse</a>
+  <nav aria-label="Site">
+    <a href="{'../' if page.slug else ''}#guides">Guides</a>
+    <a href="{'../' if page.slug else ''}{MCP_PAGE.slug}/">MCP server</a>
     <a href="https://pypi.org/project/f1verse/">PyPI</a>
+    <a href="{REPO}">GitHub</a>
   </nav>
-</header>"""
+</header>
+<main id="main" class="wrap">"""
 
 
 FOOTER = f"""
-<footer>
-<p>f1verse {__version__} · Apache-2.0 · <a href="{REPO}">github.com/jinsim/f1verse</a>
-· <a href="{SITE}/llms.txt">llms.txt</a></p>
-<p>Unofficial fan project. Not affiliated with, endorsed by, or associated with
-Formula 1, FIA, FOM, or any F1 team. F1, FORMULA 1 and related marks are
-trademarks of Formula One Licensing BV. This site documents code only — no
-timing data, media or images are bundled or redistributed; data is fetched by
-the end user from publicly accessible endpoints.</p>
+</main>
+<footer class="wrap">
+<nav aria-label="Resources">
+<strong>f1verse {__version__}</strong>
+<a href="{REPO}/blob/main/LICENSE">Apache-2.0</a>
+<a href="{REPO}/blob/main/METHODOLOGY.md">Methods</a>
+<a href="{REPO}/blob/main/.agents/skills/f1verse/SKILL.md">Agent skill</a>
+<a href="{REPO}/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="{SITE}/llms.txt">llms.txt</a>
+</nav>
+<p>Unofficial fan project. Not affiliated with Formula 1, FIA, FOM or any F1 team.
+F1, FORMULA 1 and related marks are trademarks of Formula One Licensing BV.
+The library fetches data at runtime. No timing feeds or media are bundled.</p>
 </footer>
-</div></body></html>"""
+</body></html>"""
 
 
 def faq_entry(page: Page) -> dict:
@@ -556,7 +599,7 @@ def render_page(page: Page) -> str:
               "item": page.url}]},
     ]
     parts = [head(page, description, jsonld),
-             '<span class="tag">f1verse · Python</span>',
+             '<a class="back" href="../#guides">All guides</a>',
              f"<h1>{html.escape(page.question)}</h1>",
              f'<p class="answer">{page.answer}</p>',
              f"<pre><code>{html.escape(page.code)}</code></pre>"]
@@ -566,26 +609,38 @@ def render_page(page: Page) -> str:
     if related:
         parts.append("<h2>Related</h2><ul class='q'>")
         for rel in related:
-            parts.append(f'<li><a href="{SITE}/{rel.slug}/">{html.escape(rel.question)}'
+            parts.append(f'<li><a href="../{rel.slug}/">{html.escape(rel.question)}'
                          f'</a></li>')
         parts.append("</ul>")
     parts.append(FOOTER)
     return "\n".join(parts)
 
 
+GUIDE_GROUPS = {
+    "Seasons and titles": ["f1-season-recap", "f1-championship-probability",
+                           "f1-schedule-pipeline"],
+    "Races and strategy": ["f1-race-replay",
+                           "f1-race-results-python", "f1-race-json-one-call",
+                           "f1-qualifying-gaps", "f1-undercut-analysis",
+                           "f1-tyre-degradation", "f1-live-timing-python"],
+    "Evidence and corrections": ["f1-results-final", "f1-crosscheck-sources",
+                                 "f1-deleted-lap-times", "f1-detect-result-changes",
+                                 "f1-evidence-methods"],
+    "Agents and reporting": ["f1-mcp-server", "grounded-f1-summaries"],
+}
+
+
 def render_index() -> str:
-    index = Page("", "f1verse — the story layer for Formula 1 data",
-                 "Formula 1 data with the domain rules already applied", "", "")
+    index = Page("", "Formula 1 analysis in Python and MCP", "", "", "")
     description = (
-        "Zero-dependency Python library and MCP server for Formula 1: lead "
-        "changes, laps led, stints, race pace, and a publishable-or-not verdict "
-        "on the data itself.")
+        "Replay a Formula 1 race, explore season results and check the data "
+        "with f1verse, a zero-dependency Python library and MCP server.")
     jsonld = [
         {"@context": "https://schema.org", "@type": "SoftwareSourceCode",
          "name": "f1verse", "description": TAGLINE, "url": f"{SITE}/",
          "codeRepository": REPO, "programmingLanguage": "Python",
          "runtimePlatform": "Python 3.9+", "version": __version__,
-         "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+         "license": "https://www.apache.org/licenses/LICENSE-2.0",
          "applicationCategory": "DeveloperApplication",
          "keywords": ("Formula 1, F1, motorsport, telemetry, race analysis, "
                       "MCP server, LLM tools, zero dependency")},
@@ -593,39 +648,19 @@ def render_index() -> str:
          "url": f"{SITE}/",
          "mainEntity": [faq_entry(p) for p in ALL]},
     ]
-    tools = _tools.catalog("mcp")
+    home = (ASSETS / "home.html").read_text()
     parts = [head(index, description, jsonld),
-             "<h1>Formula 1 data with the domain rules already applied</h1>",
-             '<p class="answer">f1verse answers <em>what happened in this '
-             'race</em> — lead changes, laps led, the timeline, stints, race '
-             'pace — and tells you whether the data is complete and final '
-             'enough to publish. Zero dependencies, standard library only, '
-             'seasons 2023 onward with records back to 1950.</p>',
-             "<pre><code>" + html.escape(
-                 'pip install f1verse\n\n'
-                 '>>> import f1verse\n'
-                 '>>> race = f1verse.load(2026, 12)\n'
-                 '>>> race.laps_led()\n'
-                 "{'ANT': 32, 'NOR': 31, 'HAM': 9}\n"
-                 '>>> race.story()               # one call, whole race, plain JSON\n'
-                 '>>> race.quality_report()      # is it safe to publish yet?')
-             + "</code></pre>",
-             "<h2>For agents</h2>",
-             '<p>The bundled MCP server needs no install step and no '
-             f'dependencies — see <a href="{SITE}/{MCP_PAGE.slug}/">the MCP '
-             'server page</a>.</p>',
-             "<pre><code>" + html.escape(
-                 '{"mcpServers": {"f1verse": {"command": "uvx",\n'
-                 '  "args": ["--from", "f1verse", "f1verse-mcp"]}}}') + "</code></pre>",
-             f'<p class="note">{len(tools)} tools: ' +
-             ", ".join(f"<code>{t['name']}</code>" for t in tools) + ".</p>",
-             "<h2>Questions this answers</h2><ul class='q'>"]
-    for page in ALL:
-        parts.append(
-            f'<li><a href="{SITE}/{page.slug}/">{html.escape(page.question)}'
-            f'<span class="a">{strip_tags(page.answer)[:120]}…</span></a></li>')
-    parts.append("</ul>")
-    parts.append(FOOTER)
+             home.replace("<!-- replay -->", _replay._fragment(_replay._demo()))]
+    for group, slugs in GUIDE_GROUPS.items():
+        parts.append(f'<section class="group"><h3>{group}</h3><ul class="q">')
+        for slug in slugs:
+            page = BY_SLUG[slug]
+            parts.append(
+                f'<li><a href="{slug}/">{html.escape(page.question)}'
+                f'<span>{page.answer}</span></a></li>')
+        parts.append("</ul></section>")
+    parts += ['<p id="empty" hidden>No matching guides. Try “race”, “tyre” or “MCP”.</p>',
+              '</section>', FOOTER]
     return "\n".join(parts)
 
 
@@ -660,6 +695,11 @@ def render_llms_full() -> str:
 def build(outdir: pathlib.Path) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / ".nojekyll").write_text("")
+    for asset in ("docs.css", "docs.js"):
+        (outdir / asset).write_bytes((ASSETS / asset).read_bytes())
+    for asset in ("replay.css", "replay.js"):
+        (outdir / asset).write_text(_replay._asset(asset), encoding="utf-8")
+    (outdir / "demo.html").write_text(_replay._document(_replay._demo()), encoding="utf-8")
     (outdir / "index.html").write_text(render_index())
     for page in ALL:
         directory = outdir / page.slug

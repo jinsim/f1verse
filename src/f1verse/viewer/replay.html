@@ -1,0 +1,37 @@
+<section id="replay" aria-label="Interactive lap chart">
+  <noscript>Enable JavaScript to use the interactive lap chart.</noscript>
+  <div class="fv-head">
+    <h2 id="fv-name"></h2>
+    <span id="fv-status"></span>
+  </div>
+  <div id="fv-warnings" hidden></div>
+  <div class="fv-board">
+    <div class="fv-plot">
+      <div class="fv-key">Lap start order <span id="fv-flags"></span></div>
+      <svg id="fv-chart" role="img" aria-label="Observed order at the start of each lap. Select a lap for the rankings below."></svg>
+      <div class="fv-controls">
+        <button id="fv-play" type="button">▶ Play</button>
+        <input type="range" aria-label="Lap" min="1" step="1" id="fv-range">
+        <output for="fv-range" id="fv-lap"></output>
+      </div>
+    </div>
+    <div class="fv-side">
+      <div class="fv-key">Follow a driver <span>Tyre</span></div>
+      <div id="fv-order" role="group" aria-label="Highlight a driver"></div>
+    </div>
+  </div>
+  <p id="fv-detail"></p>
+  <p id="fv-event-text"></p>
+  <div class="fv-timeline">
+    <button type="button" id="fv-prev" aria-label="Previous event">←</button>
+    <select aria-label="Jump to event" id="fv-events"></select>
+    <button type="button" id="fv-next" aria-label="Next event">→</button>
+  </div>
+  <details class="fv-notes">
+    <summary id="fv-summary">How to read this chart</summary>
+    <p>Each column ranks observed starts of the same numbered lap. Missing or tied samples leave gaps. Cars on different laps may be far apart in time. A crossing can come from a pit stop or retirement. It does not prove an on-track pass. Event markers refer to the entire lap.</p>
+    <p id="fv-origin"></p>
+    <div id="fv-results"></div>
+  </details>
+  <script type="application/json" id="fv-data">{{payload}}</script>
+</section>

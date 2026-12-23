@@ -50,6 +50,11 @@ Resolve relative dates using the current year and f1_season_status. Confirm the
 event and session before fetching; live-feed race tools cover 2023 onward. For
 older races use f1_archive_race (1996-2022), with its coverage block.
 
+For a season review use f1_season_recap for Grand Prix winners and championship
+tables. Read the status and coverage before describing the standings as final.
+Each table names its latest source round. The constructors' championship starts
+in 1958.
+
 For a race explanation start with f1_race_story, then f1_data_quality. Use narrow
 event, pace or strategy tools only for unanswered questions. Check publishable,
 lifecycle, missing fields, source age, revisions and crosscheck evidence before

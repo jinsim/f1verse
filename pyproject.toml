@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "f1verse"
 dynamic = ["version"]
-description = "The story layer for Formula 1 data — zero-dependency race narratives: lead changes, stints, race pace, live championship projection, team radio index."
+description = "Formula 1 race analysis in Python and MCP. Explore interactive lap charts, race strategy and season standings with zero runtime dependencies."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -13,7 +13,7 @@ requires-python = ">=3.9"
 authors = [{ name = "jinsim" }]
 keywords = [
   "f1", "formula1", "formula-1", "motorsport", "racing", "grand-prix",
-  "telemetry", "live-timing", "race-analysis", "data-analysis",
+  "telemetry", "live-timing", "race-analysis", "data-analysis", "lap-chart", "race-replay",
   "mcp", "mcp-server", "llm", "agent", "ai-tools", "zero-dependency",
 ]
 classifiers = [
@@ -51,7 +51,7 @@ License = "https://github.com/jinsim/f1verse/blob/main/LICENSE"
 where = ["src"]
 
 [tool.setuptools.package-data]
-f1verse = ["data/*.json"]
+f1verse = ["data/*.json", "viewer/*.html", "viewer/*.css", "viewer/*.js"]
 
 [tool.setuptools.dynamic]
 version = {attr = "f1verse._version.__version__"}
