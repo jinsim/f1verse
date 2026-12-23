@@ -11,7 +11,11 @@ if (choices) {
   for (const button of buttons) {
     button.addEventListener('click', () => showExample(button));
   }
-  showExample(buttons[0]);
+  const replayExample = choices.querySelector('[aria-controls="export"]');
+  document.querySelector('.under a[href="#start"]').addEventListener('click', () => {
+    showExample(replayExample);
+  });
+  showExample(replayExample);
   choices.hidden = false;
 }
 
@@ -40,7 +44,7 @@ if (search) {
 }
 
 if (navigator.clipboard) {
-  for (const code of document.querySelectorAll('.install code, .hero pre code, .guide pre code')) {
+  for (const code of document.querySelectorAll('.install code, .examples pre code, .guide pre code')) {
     // A REPL transcript contains output as well as commands.
     if (code.textContent.includes('>>>')) continue;
     const copy = document.createElement('button');
@@ -65,5 +69,43 @@ if (navigator.clipboard) {
       reset = setTimeout(() => { copy.textContent = 'Copy'; }, 2200);
     });
     code.parentElement.prepend(copy);
+  }
+}
+
+// Derive shortcuts from the viewer itself. The bundled offline file keeps
+// its native event selector, which is also the narrow-screen fallback.
+const viewer = document.querySelector('#replay');
+if (viewer) {
+  const menu = viewer.querySelector('#fv-events');
+  const range = viewer.querySelector('#fv-range');
+  const rail = document.createElement('div');
+  rail.className = 'moments';
+  rail.setAttribute('role', 'group');
+  rail.setAttribute('aria-label', 'Race events');
+  for (const option of menu.options) {
+    if (!option.value) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = option.value;
+    const label = document.createElement('strong');
+    label.textContent = 'Lap ' + option.value;
+    button.append(label, option.text.replace(/^Lap \d+ · /, ''));
+    button.onclick = () => {
+      range.value = button.value;
+      range.dispatchEvent(new Event('input'));
+    };
+    rail.append(button);
+  }
+  if (rail.childElementCount) {
+    menu.after(rail);
+    function highlightMoment() {
+      for (const item of rail.children) {
+        item.setAttribute('aria-current', item.value === range.value ? 'step' : 'false');
+      }
+    }
+    new MutationObserver(highlightMoment).observe(range, {
+      attributes: true, attributeFilter: ['aria-valuetext']
+    });
+    highlightMoment();
   }
 }

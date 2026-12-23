@@ -108,6 +108,25 @@ def test_guides_and_assets_resolve_under_a_project_subpath(site):
     assert "https://www.apache.org/licenses/LICENSE-2.0" in (site / "index.html").read_text()
 
 
+def test_site_font_and_notice_travel_with_the_docs(site):
+    css = (site / "docs.css").read_text()
+    font, = re.findall(r'url\("([^"]+\.woff2)"\)', css)
+    assert (site / font).read_bytes().startswith(b"wOF2")
+    assert "SIL Open Font License" in (site / "barlow-OFL.txt").read_text()
+    for path in site.rglob("index.html"):
+        assert "barlow-OFL.txt" in path.read_text()
+
+
+def test_examples_have_unique_targets_and_work_without_scripts(site):
+    index = (site / "index.html").read_text()
+    targets = re.findall(r'<button [^>]*aria-controls="([^"]+)"', index)
+    assert set(targets) == {"export", "race", "season"}
+    for target in targets:
+        assert index.count(f'id="{target}"') == 1
+        assert f'<article id="{target}">' in index
+    assert "python -m f1verse replay 2026 12" in index
+
+
 def test_season_guide_handles_unfinished_tables(site, monkeypatch, capsys):
     page = build_docs.BY_SLUG["f1-season-recap"]
     assert page.url in (site / "sitemap.xml").read_text()

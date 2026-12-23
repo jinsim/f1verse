@@ -544,15 +544,20 @@ def head(page: Page, description: str, jsonld: list) -> str:
 <meta property="og:url" content="{page.url}">
 <meta property="og:type" content="article">
 <meta name="twitter:card" content="summary">
+{viewer}
 <link rel="stylesheet" href="{'../' if page.slug else ''}docs.css">
 <script defer src="{'../' if page.slug else ''}docs.js"></script>
-{viewer}
 {blocks}
 </head><body class="{'guide' if page.slug else 'home'}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
-  <a class="name" href="{'../' if page.slug else './'}">f1verse</a>
+  <a class="name" href="{'../' if page.slug else './'}">
+    <svg aria-hidden="true" width="42" height="30" viewBox="0 0 42 30" fill="none" stroke-width="4.5">
+      <path stroke="currentColor" d="M1 6h10l13 18h13M0 15h17M24 15h16"/>
+      <path stroke="var(--signal)" d="M0 24h10L25 6h17"/>
+    </svg>f1verse</a>
   <nav aria-label="Site">
+    <a href="{'../' if page.slug else ''}#start">Examples</a>
     <a href="{'../' if page.slug else ''}#guides">Guides</a>
     <a href="{'../' if page.slug else ''}{MCP_PAGE.slug}/">MCP server</a>
     <a href="https://pypi.org/project/f1verse/">PyPI</a>
@@ -562,7 +567,8 @@ def head(page: Page, description: str, jsonld: list) -> str:
 <main id="main" class="wrap">"""
 
 
-FOOTER = f"""
+def footer(prefix: str = "") -> str:
+    return f"""
 </main>
 <footer class="wrap">
 <nav aria-label="Resources">
@@ -571,7 +577,8 @@ FOOTER = f"""
 <a href="{REPO}/blob/main/METHODOLOGY.md">Methods</a>
 <a href="{REPO}/blob/main/.agents/skills/f1verse/SKILL.md">Agent skill</a>
 <a href="{REPO}/blob/main/CONTRIBUTING.md">Contribute</a>
-<a href="{SITE}/llms.txt">llms.txt</a>
+<a href="{prefix}barlow-OFL.txt">Font license</a>
+<a href="{prefix}llms.txt">llms.txt</a>
 </nav>
 <p>Unofficial fan project. Not affiliated with Formula 1, FIA, FOM or any F1 team.
 F1, FORMULA 1 and related marks are trademarks of Formula One Licensing BV.
@@ -612,7 +619,7 @@ def render_page(page: Page) -> str:
             parts.append(f'<li><a href="../{rel.slug}/">{html.escape(rel.question)}'
                          f'</a></li>')
         parts.append("</ul>")
-    parts.append(FOOTER)
+    parts.append(footer("../"))
     return "\n".join(parts)
 
 
@@ -657,10 +664,10 @@ def render_index() -> str:
             page = BY_SLUG[slug]
             parts.append(
                 f'<li><a href="{slug}/">{html.escape(page.question)}'
-                f'<span>{page.answer}</span></a></li>')
+                f'<span class="summary">{page.answer}</span></a></li>')
         parts.append("</ul></section>")
     parts += ['<p id="empty" hidden>No matching guides. Try “race”, “tyre” or “MCP”.</p>',
-              '</section>', FOOTER]
+              '</section>', footer()]
     return "\n".join(parts)
 
 
@@ -695,7 +702,7 @@ def render_llms_full() -> str:
 def build(outdir: pathlib.Path) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / ".nojekyll").write_text("")
-    for asset in ("docs.css", "docs.js"):
+    for asset in ("docs.css", "docs.js", "barlow-semi-condensed.woff2", "barlow-OFL.txt"):
         (outdir / asset).write_bytes((ASSETS / asset).read_bytes())
     for asset in ("replay.css", "replay.js"):
         (outdir / asset).write_text(_replay._asset(asset), encoding="utf-8")

@@ -1,77 +1,85 @@
-<div class="lead">
-  <div>
-    <h1>Replay a Formula 1 race in Python</h1>
-    <p>Choose a driver and scrub through the laps. See when the lead changed and which tyres each car used.</p>
-  </div>
-  <a class="start" href="#start">Get the code ↓</a>
-</div>
+<header class="lead">
+  <h1>F1 race analysis in Python</h1>
+  <div class="install"><code>pip install f1verse</code></div>
+</header>
+<noscript>
+  <p>Enable JavaScript to explore the 24-lap demo. The Python examples below work independently.</p>
+</noscript>
 <!-- replay -->
 <div class="under">
-  <span>Python 3.9+ · Zero dependencies · Apache 2.0</span>
+  <a href="#start">Replay a real Grand Prix</a>
   <div class="demo-links">
-    <button type="button" id="share-demo" hidden>Copy this lap</button>
-    <a href="demo.html" download="f1verse-demo.html">Download offline demo</a>
+    <button type="button" id="share-demo" aria-live="polite" hidden>Copy this lap</button>
+    <a href="demo.html" download="f1verse-demo.html">Download demo</a>
   </div>
 </div>
-<section class="hero" id="start">
-  <div class="intro">
-    <h2>Replay your first race</h2>
-    <p>Save the Dutch GP as one HTML file and open it in your browser.</p>
-    <pre><code>python -m pip install --upgrade f1verse
-python -m f1verse replay 2026 12</code></pre>
-    <a href="f1-race-replay/">Use the Python API →</a>
-    <a class="mcp" href="https://github.com/jinsim/f1verse/tree/main/examples">Browse runnable examples →</a>
-    <p>Try a fictional race offline</p>
-    <div class="install"><code>python -m f1verse demo</code></div>
-    <p class="requirements">Replay and season recap require f1verse 0.16.0 or later.</p>
-    <a class="mcp" href="f1-mcp-server/">Connect an AI agent with MCP</a>
+
+<section id="start" class="examples">
+  <h2>Python examples</h2>
+  <div class="switch" role="group" aria-label="Worked examples" hidden>
+    <button aria-pressed="true" aria-controls="export">Race replay</button>
+    <button aria-pressed="false" aria-controls="race">Laps led</button>
+    <button aria-pressed="false" aria-controls="season">Title margins</button>
   </div>
-  <div class="demo">
-    <div class="switch" role="group" aria-label="Worked examples" hidden>
-      <button aria-pressed="true" aria-controls="season">2026 season</button>
-      <button aria-pressed="false" aria-controls="race">Dutch GP</button>
+  <article id="export">
+    <div>
+      <h3>2026 Dutch Grand Prix</h3>
+      <p>Follow a driver through all 72 laps. The command saves the replay as <code>race-2026-12.html</code>.</p>
+      <p>Python 3.9 or later. No runtime dependencies.</p>
+      <a href="f1-race-replay/">Replay from Python</a>
     </div>
-    <article id="season">
-      <h2>How close were the titles?</h2>
-      <p>2026 final margins over second place</p>
-      <div class="bars">
-        <div>Antonelli <small>over Verstappen</small><strong>101 <small>pts</small></strong></div>
-        <div class="track" aria-hidden="true"><i style="width:50.5%"></i></div>
-        <div>Mercedes <small>over Ferrari</small><strong>191 <small>pts</small></strong></div>
-        <div class="track" aria-hidden="true"><i style="width:95.5%"></i></div>
-      </div>
+    <div>
+      <pre><code>python -m f1verse replay 2026 12</code></pre>
+      <p>Run the fictional race offline</p>
+      <pre><code>python -m f1verse demo</code></pre>
+    </div>
+  </article>
+  <article id="race">
+    <div>
+      <h3>Who led the Dutch GP longest?</h3>
+      <p>Norris won in 2026 despite leading one lap fewer than Antonelli.</p>
+      <dl class="bars">
+        <div style="--value:100%"><dt>Antonelli</dt><dd>32 laps</dd></div>
+        <div style="--value:96.875%"><dt>Norris</dt><dd>31 laps</dd></div>
+        <div style="--value:28.125%"><dt>Hamilton</dt><dd>9 laps</dd></div>
+      </dl>
+    </div>
+    <div>
+      <pre><code>import f1verse
+
+race = f1verse.load(2026, 12)
+story = race.story()
+print(story["laps_led"])
+print(story["results"][0]["abbr"])</code></pre>
+      <a href="f1-race-json-one-call/">Race results in JSON</a>
+    </div>
+  </article>
+  <article id="season">
+    <div>
+      <h3>How close were the 2026 titles?</h3>
+      <p>Final points gaps between first and second place.</p>
+      <dl class="bars">
+        <div style="--value:50.5%"><dt>Antonelli over Verstappen</dt><dd>101 pts</dd></div>
+        <div style="--value:95.5%"><dt>Mercedes over Ferrari</dt><dd>191 pts</dd></div>
+      </dl>
+    </div>
+    <div>
       <pre><code>import f1verse
 
 recap = f1verse.season_recap(2026)
 if recap["status"] == "complete":
-    drivers = recap["drivers"]
-    teams = recap["constructors"]
-    print(drivers["margin_points"])
-    print(teams["margin_points"])</code></pre>
-      <a href="f1-season-recap/">Check the results and compare drivers</a>
-    </article>
-    <article id="race">
-      <h2>Who led the most laps?</h2>
-      <p>2026 Dutch Grand Prix · 72 laps</p>
-      <div class="bars">
-        <div>Antonelli <small>runner-up</small><strong>32</strong></div>
-        <div class="track" aria-hidden="true"><i style="width:100%"></i></div>
-        <div>Norris <small>race winner</small><strong>31</strong></div>
-        <div class="track" aria-hidden="true"><i style="width:96.875%"></i></div>
-        <div>Hamilton<strong>9</strong></div>
-        <div class="track" aria-hidden="true"><i style="width:28.125%"></i></div>
-      </div>
-      <pre><code>import f1verse
-
-story = f1verse.load(2026, 12).story()
-print(story["laps_led"])</code></pre>
-      <a href="f1-race-json-one-call/">Explore the full race in JSON</a>
-    </article>
-  </div>
+    for table in ("drivers", "constructors"):
+        print(recap[table]["margin_points"])
+else:
+    print(recap["status"])</code></pre>
+      <a href="f1-season-recap/">Compare season results</a>
+    </div>
+  </article>
 </section>
+
 <section id="guides">
   <div class="heading">
     <h2>Guides</h2>
-    <label hidden><input type="search" placeholder="Search guides" aria-label="Search guides"></label>
+    <label hidden>Find a guide<input type="search" placeholder="Try “pit stops”" aria-label="Search guides"></label>
     <span class="sr" role="status"></span>
   </div>
